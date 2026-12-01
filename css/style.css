@@ -3362,3 +3362,18 @@ main,
         transform: scale(2);
     }
 }
+
+.hero-size {
+    background-image: url("../images/photos/hero-size.jpg");
+    background-position: center 15%;
+}
+
+.hero-colours {
+    background-image: url("../images/photos/hero-colours.jpg");
+    background-position: center 45%;
+}
+
+.hero-kangal {
+    background-image: url("../images/photos/hero-kangal.jpg");
+    background-position: center 50%;
+}

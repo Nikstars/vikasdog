@@ -10,7 +10,7 @@
         <loc>https://vikasdog.com/breed.html</loc>
         <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/breed.html"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/breed.html"/>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-01</lastmod>
     </url>
     <url>
         <loc>https://vikasdog.com/dog-show.html</loc>
@@ -40,7 +40,7 @@
         <loc>https://vikasdog.com/en/breed.html</loc>
         <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/breed.html"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/breed.html"/>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-01</lastmod>
     </url>
     <url>
         <loc>https://vikasdog.com/en/dog-show.html</loc>
@@ -76,13 +76,13 @@
         <loc>https://vikasdog.com/caucasian-vs-central-asian.html</loc>
         <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/caucasian-vs-central-asian.html"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/caucasian-vs-central-asian.html"/>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-01</lastmod>
     </url>
     <url>
         <loc>https://vikasdog.com/en/caucasian-vs-central-asian.html</loc>
         <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/caucasian-vs-central-asian.html"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/caucasian-vs-central-asian.html"/>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-01</lastmod>
     </url>
     <url>
         <loc>https://vikasdog.com/dog-show-2025.html</loc>
@@ -179,5 +179,41 @@
         <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/puppy-socialisation.html"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/puppy-socialisation.html"/>
         <lastmod>2026-11-25</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/size-and-weight.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/size-and-weight.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/size-and-weight.html"/>
+        <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/en/size-and-weight.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/size-and-weight.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/size-and-weight.html"/>
+        <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/colours.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/colours.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/colours.html"/>
+        <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/en/colours.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/colours.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/colours.html"/>
+        <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/caucasian-vs-kangal.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/caucasian-vs-kangal.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/caucasian-vs-kangal.html"/>
+        <lastmod>2026-12-01</lastmod>
+    </url>
+    <url>
+        <loc>https://vikasdog.com/en/caucasian-vs-kangal.html</loc>
+        <xhtml:link rel="alternate" hreflang="bg" href="https://vikasdog.com/caucasian-vs-kangal.html"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://vikasdog.com/en/caucasian-vs-kangal.html"/>
+        <lastmod>2026-12-01</lastmod>
     </url>
 </urlset>
