@@ -96,7 +96,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     var worldMap = document.querySelector(".world-map");
     if (worldMap) {
-        initDotMap(worldMap, reduceMotion);
+        initGlobe(worldMap, reduceMotion);
     }
 
     if (!reduceMotion) {
@@ -104,154 +104,402 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 });
 
-// Карта от точки: сушата е от бледи точки, държавите с наши кучета светят в златисто.
-// Когато картата се покаже, точките се появяват на вълна от Тополово навън.
-function initDotMap(figure, reduceMotion) {
-    var source = figure.querySelector("img");
+// Глобус: Земята се върти бавно. Когато стигнете до нея, се обръща към България,
+// приближава се и от Тополово тръгват линии към всяка държава с наши кучета.
+// Всичко е нарисувано с обикновен canvas, без външни библиотеки.
+function initGlobe(figure, reduceMotion) {
     var canvas = document.createElement("canvas");
     var context = canvas.getContext("2d");
-    var home = { x: 370, y: 249 };
-    var mapWidth = 1000;
-    var mapHeight = 718;
-    var dots = [];
-    var step = 0;
-    var startTime = null;
-    var maxDistance = 1;
-    var WAVE = 1900;
-    var FADE = 500;
-    var instant = reduceMotion || !("IntersectionObserver" in window);
-
-    if (!context || !source) {
+    var source = figure.querySelector("img");
+    if (!context || !source || !window.fetch) {
         return;
     }
-    canvas.className = "world-dots";
+
+    var RAD = Math.PI / 180;
+    var HOME = [24.95, 41.92];
+    // същият ред като надписите в картата: Македония, Гърция, Сърбия, Румъния, Босна,
+    // Украйна, Италия, Германия, Англия, Индия
+    var PLACES = [[21.7, 41.6], [22.0, 39.4], [20.9, 44.0], [24.9, 45.9], [17.8, 44.2],
+        [31.2, 49.0], [12.6, 42.8], [10.4, 51.1], [-1.5, 52.6], [78.9, 21.5]];
+    // къде стои всеки надпис спрямо точката: [отместване x, отместване y, подравняване]
+    var OFFSETS = [[-8, 5, "right"], [0, 18, "center"], [0, -10, "center"], [8, -4, "left"], [0, 18, "center"],
+        [8, 4, "left"], [-8, 4, "right"], [0, -10, "center"], [0, -10, "center"]];
+    var texts = Array.prototype.map.call(figure.querySelectorAll(".map-label"), function (label) {
+        return label.textContent;
+    });
+    var FINAL = { lon: 44, lat: 37 };
+    var TURN = 2600;
+    var countries = [];
+    var width = 0;
+    var height = 0;
+    var view = { lon: -20, lat: 18, radius: 0, shift: 0 };
+    var start = null;
+    var from = null;
+    var visible = false;
+    var running = false;
+    var done = false;
+    var lastTime = null;
+
+    canvas.className = "world-globe";
     canvas.setAttribute("aria-hidden", "true");
 
-    // разстояние до Тополово определя кога се появява всеки надпис
-    figure.querySelectorAll(".map-label").forEach(function (label) {
-        var x = parseFloat(label.getAttribute("x"));
-        var y = parseFloat(label.getAttribute("y"));
-        var distance = Math.sqrt((x - home.x) * (x - home.x) + (y - home.y) * (y - home.y));
-        label.style.setProperty("--d", (distance / 620 * WAVE / 1000).toFixed(2) + "s");
-    });
+    function ease(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
 
-    var picture = new Image();
-    picture.onload = function () {
-        var sample = document.createElement("canvas");
-        sample.width = mapWidth;
-        sample.height = mapHeight;
-        var sampleContext = sample.getContext("2d");
-        sampleContext.drawImage(picture, 0, 0, mapWidth, mapHeight);
-        var pixels = sampleContext.getImageData(0, 0, mapWidth, mapHeight).data;
+    function clamp(t) {
+        return Math.min(Math.max(t, 0), 1);
+    }
 
-        function kindAt(x, y) {
-            var i = (Math.round(y) * mapWidth + Math.round(x)) * 4;
-            if (pixels[i + 3] < 128) {
-                return 0;
-            }
-            // картата е прекоцветена: синьо = България, зелено = държава с наши кучета, червено = суша
-            if (pixels[i + 2] > 128) {
-                return 3;
-            }
-            return pixels[i + 1] > 128 ? 2 : 1;
+    // размери и мащаб за крайния, приближен изглед
+    function finalRadius() {
+        return Math.min(width * 0.92 / 1.12, height * 0.9 / 0.86);
+    }
+
+    function smallRadius() {
+        return Math.min(width, height) * 0.42;
+    }
+
+    function resize() {
+        var ratio = Math.min(window.devicePixelRatio || 1, 2);
+        width = figure.offsetWidth;
+        height = Math.round(width * (width < 600 ? 0.82 : 0.64));
+        canvas.width = Math.round(width * ratio);
+        canvas.height = Math.round(height * ratio);
+        canvas.style.height = height + "px";
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        if (done || reduceMotion) {
+            view.radius = finalRadius();
+            view.shift = 1;
+        } else if (start === null) {
+            view.radius = smallRadius();
         }
+    }
 
-        function buildDots() {
-            var newStep = figure.offsetWidth < 600 ? 9 : 6.5;
-            if (newStep === step) {
-                return;
+    // ъгъл → точка в пространството, завъртяна към текущия изглед
+    function rotate(lon, lat) {
+        var l = (lon - view.lon) * RAD;
+        var p = lat * RAD;
+        var p0 = view.lat * RAD;
+        var cp = Math.cos(p);
+        return [
+            cp * Math.sin(l),
+            Math.cos(p0) * Math.sin(p) - Math.sin(p0) * cp * Math.cos(l),
+            Math.sin(p0) * Math.sin(p) + Math.cos(p0) * cp * Math.cos(l)
+        ];
+    }
+
+    function centre() {
+        return [width / 2 - view.shift * view.radius * 0.1, height / 2];
+    }
+
+    function addRing(ring, c) {
+        for (var i = 0; i < ring.length; i += 2) {
+            var v = rotate(ring[i], ring[i + 1]);
+            var x = v[0];
+            var y = v[1];
+            // точките от задната страна се „прибират“ до ръба на глобуса
+            if (v[2] < 0) {
+                var length = Math.sqrt(x * x + y * y) || 1;
+                x /= length;
+                y /= length;
             }
-            step = newStep;
-            dots = [];
-            maxDistance = 1;
-            var row = 0;
-            for (var y = step / 2; y < mapHeight; y += step * 0.87, row++) {
-                for (var x = (row % 2 ? step / 2 : 0) + step / 2; x < mapWidth; x += step) {
-                    var kind = kindAt(x, y);
-                    if (kind) {
-                        var distance = Math.sqrt((x - home.x) * (x - home.x) + (y - home.y) * (y - home.y));
-                        maxDistance = Math.max(maxDistance, distance);
-                        dots.push({ x: x, y: y, kind: kind, distance: distance });
+            x = c[0] + x * view.radius;
+            y = c[1] - y * view.radius;
+            if (i === 0) {
+                context.moveTo(x, y);
+            } else {
+                context.lineTo(x, y);
+            }
+        }
+        context.closePath();
+    }
+
+    function ringVisible(ring) {
+        for (var i = 0; i < ring.length; i += 6) {
+            if (rotate(ring[i], ring[i + 1])[2] > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function drawCountries(kind, c, fill, stroke) {
+        context.beginPath();
+        countries.forEach(function (country) {
+            if (country[0] === kind) {
+                country[1].forEach(function (ring) {
+                    if (ringVisible(ring)) {
+                        addRing(ring, c);
                     }
+                });
+            }
+        });
+        if (fill) {
+            context.fillStyle = fill;
+            context.fill("evenodd");
+        }
+        if (stroke) {
+            context.strokeStyle = stroke;
+            context.lineWidth = 0.6;
+            context.stroke();
+        }
+    }
+
+    function drawGraticule(c) {
+        context.beginPath();
+        var lon;
+        var lat;
+        var v;
+        var pen;
+        for (lon = -180; lon < 180; lon += 20) {
+            pen = false;
+            for (lat = -80; lat <= 80; lat += 4) {
+                v = rotate(lon, lat);
+                if (v[2] > 0) {
+                    context[pen ? "lineTo" : "moveTo"](c[0] + v[0] * view.radius, c[1] - v[1] * view.radius);
                 }
+                pen = v[2] > 0;
             }
         }
-
-        function draw(time) {
-            var width = figure.offsetWidth;
-            var height = width * mapHeight / mapWidth;
-            var ratio = Math.min(window.devicePixelRatio || 1, 2);
-            var scale = width / mapWidth;
-            var elapsed = instant ? Infinity : (startTime === null ? -1 : time - startTime);
-            var radius = Math.max(step * 0.24 * scale, 1);
-
-            if (canvas.width !== Math.round(width * ratio)) {
-                canvas.width = Math.round(width * ratio);
-                canvas.height = Math.round(height * ratio);
-            }
-            context.setTransform(ratio, 0, 0, ratio, 0, 0);
-            context.clearRect(0, 0, width, height);
-
-            dots.forEach(function (dot) {
-                var appear = Math.min(Math.max((elapsed - dot.distance / maxDistance * WAVE) / FADE, 0), 1);
-                if (appear === 0) {
-                    return;
+        for (lat = -60; lat <= 60; lat += 20) {
+            pen = false;
+            for (lon = -180; lon <= 180; lon += 4) {
+                v = rotate(lon, lat);
+                if (v[2] > 0) {
+                    context[pen ? "lineTo" : "moveTo"](c[0] + v[0] * view.radius, c[1] - v[1] * view.radius);
                 }
-                var x = dot.x * scale;
-                var y = dot.y * scale;
-                // по краищата картата избледнява
-                var edge = Math.min(dot.x / 80, (mapWidth - dot.x) / 80, dot.y / 60, (mapHeight - dot.y) / 90, 1);
-                if (dot.kind === 1) {
-                    context.fillStyle = "rgba(239, 233, 220, " + (0.2 * appear * edge) + ")";
-                    context.fillRect(x - radius * 0.8, y - radius * 0.8, radius * 1.6, radius * 1.6);
-                } else {
-                    context.fillStyle = dot.kind === 3 ?
-                        "rgba(226, 200, 145, " + appear + ")" :
-                        "rgba(201, 163, 95, " + (0.9 * appear * edge) + ")";
-                    context.beginPath();
-                    context.arc(x, y, radius * (0.6 + 0.5 * appear), 0, Math.PI * 2);
-                    context.fill();
-                }
-            });
-
-            if (startTime !== null && elapsed < WAVE + FADE) {
-                requestAnimationFrame(draw);
+                pen = v[2] > 0;
             }
         }
+        context.strokeStyle = "rgba(239, 233, 220, 0.06)";
+        context.lineWidth = 1;
+        context.stroke();
+    }
 
-        buildDots();
+    // линия по дъга над земята от Тополово до държавата; progress е от 0 до 1
+    function drawRoute(target, progress, c) {
+        var a = toVector(HOME);
+        var b = toVector(target);
+        var angle = Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+        var steps = Math.max(8, Math.round(angle / RAD));
+        var lift = Math.min(0.18, angle * 0.25);
+        context.beginPath();
+        var pen = false;
+        for (var i = 0; i <= steps * progress; i++) {
+            var t = i / steps;
+            var s1 = Math.sin((1 - t) * angle) / Math.sin(angle);
+            var s2 = Math.sin(t * angle) / Math.sin(angle);
+            var p = [a[0] * s1 + b[0] * s2, a[1] * s1 + b[1] * s2, a[2] * s1 + b[2] * s2];
+            var lon = Math.atan2(p[1], p[0]) / RAD;
+            var lat = Math.asin(p[2]) / RAD;
+            var v = rotate(lon, lat);
+            var h = 1 + lift * Math.sin(Math.PI * t);
+            var x = c[0] + v[0] * h * view.radius;
+            var y = c[1] - v[1] * h * view.radius;
+            if (v[2] > -0.05) {
+                context[pen ? "lineTo" : "moveTo"](x, y);
+                pen = true;
+            } else {
+                pen = false;
+            }
+        }
+        context.strokeStyle = "rgba(226, 200, 145, 0.9)";
+        context.lineWidth = width < 600 ? 1.2 : 1.6;
+        context.lineCap = "round";
+        context.stroke();
+    }
+
+    function toVector(point) {
+        var lon = point[0] * RAD;
+        var lat = point[1] * RAD;
+        return [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
+    }
+
+    function dot(point, radius, color, c) {
+        var v = rotate(point[0], point[1]);
+        if (v[2] <= 0) {
+            return null;
+        }
+        var x = c[0] + v[0] * view.radius;
+        var y = c[1] - v[1] * view.radius;
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fillStyle = color;
+        context.fill();
+        return [x, y];
+    }
+
+    function label(text, x, y, font, color, alpha, align) {
+        context.globalAlpha = alpha;
+        context.font = font;
+        context.textAlign = align || "center";
+        context.lineWidth = 4;
+        context.strokeStyle = "rgba(11, 14, 12, 0.85)";
+        context.lineJoin = "round";
+        context.strokeText(text, x, y);
+        context.fillStyle = color;
+        context.fillText(text, x, y);
+        context.globalAlpha = 1;
+    }
+
+    function draw(elapsed) {
+        var c = centre();
+        var small = width < 600;
+        context.clearRect(0, 0, width, height);
+
+        // океанът: тъмна сфера с лека светлина горе вляво
+        var glow = context.createRadialGradient(c[0] - view.radius * 0.35, c[1] - view.radius * 0.4, view.radius * 0.1, c[0], c[1], view.radius);
+        glow.addColorStop(0, "#15271d");
+        glow.addColorStop(1, "#0a130e");
+        context.beginPath();
+        context.arc(c[0], c[1], view.radius, 0, Math.PI * 2);
+        context.fillStyle = glow;
+        context.fill();
+        context.save();
+        context.clip();
+
+        drawGraticule(c);
+        drawCountries(0, c, "#20362a", "rgba(239, 233, 220, 0.1)");
+
+        // след обръщането към България започват линиите
+        var routesTime = elapsed - TURN;
+        var fills = [];
+        PLACES.forEach(function (place, i) {
+            var delay = i === 9 ? 1100 : i * 90;
+            var length = i === 9 ? 1500 : 800;
+            fills[i] = clamp((routesTime - delay) / length);
+        });
+        var shown = clamp(routesTime / 1200);
+        drawCountries(1, c, "rgba(201, 163, 95, " + (0.15 + 0.7 * shown) + ")", "rgba(226, 200, 145, 0.5)");
+        drawCountries(2, c, "#e2c891", null);
+        context.restore();
+
+        // линии, точки и надписи
+        PLACES.forEach(function (place, i) {
+            if (fills[i] > 0) {
+                drawRoute(place, ease(fills[i]), c);
+            }
+        });
+        PLACES.forEach(function (place, i) {
+            if (fills[i] >= 1) {
+                var point = dot(place, small ? 2.5 : 3.5, "#e2c891", c);
+                var alpha = clamp((routesTime - (i === 9 ? 2600 : i * 90 + 800)) / 400);
+                if (point && i === 9) {
+                    label(texts[9], point[0], point[1] - 16, "500 " + (small ? 20 : 26) + "px 'Playfair Display', serif", "#e2c891", alpha);
+                    label(texts[10], point[0], point[1] + 28, "600 " + (small ? 11 : 14) + "px Jost, sans-serif", "#c9a35f", alpha);
+                } else if (point && !small) {
+                    label(texts[i], point[0] + OFFSETS[i][0], point[1] + OFFSETS[i][1], "600 13px Jost, sans-serif", "#efe9dc", alpha, OFFSETS[i][2]);
+                }
+            }
+        });
+        var home = dot(HOME, small ? 4 : 5.5, "#e2c891", c);
+        if (home && shown > 0) {
+            label(texts[11], home[0] + (small ? 8 : 12), home[1] + (small ? 18 : 24), "500 " + (small ? 16 : 24) + "px 'Playfair Display', serif", "#e2c891", shown, "left");
+        }
+    }
+
+    function frame(time) {
+        if (!running) {
+            return;
+        }
+        var step = lastTime === null ? 16 : Math.min(time - lastTime, 50);
+        lastTime = time;
+        var elapsed = 0;
+
+        if (start === null) {
+            // бавно въртене, докато чака
+            view.lon = (view.lon + step * 0.008) % 360;
+        } else {
+            elapsed = time - start;
+            var t = ease(clamp(elapsed / TURN));
+            var deltaLon = ((FINAL.lon - from.lon) % 360 + 540) % 360 - 180;
+            view.lon = from.lon + deltaLon * t;
+            view.lat = from.lat + (FINAL.lat - from.lat) * t;
+            view.radius = from.radius + (finalRadius() - from.radius) * t;
+            view.shift = t;
+            if (elapsed > TURN + 3200) {
+                done = true;
+                running = false;
+            }
+        }
+        draw(elapsed);
+        if (running) {
+            requestAnimationFrame(frame);
+        }
+    }
+
+    function run() {
+        if (!running && !done) {
+            running = true;
+            lastTime = null;
+            requestAnimationFrame(frame);
+        }
+    }
+
+    fetch(source.src.replace("world-land.svg", "globe.json")).then(function (response) {
+        return response.json();
+    }).then(function (data) {
+        countries = data;
         figure.insertBefore(canvas, figure.firstChild);
-        figure.classList.add("dotted");
+        figure.classList.add("globe");
+        resize();
 
-        draw(0);
-        if (!instant) {
-            var observer = new IntersectionObserver(function (entries) {
-                if (entries[0].isIntersecting) {
-                    observer.disconnect();
-                    requestAnimationFrame(function (time) {
-                        startTime = time;
-                        draw(time);
-                    });
+        if (reduceMotion || !("IntersectionObserver" in window)) {
+            view.lon = FINAL.lon;
+            view.lat = FINAL.lat;
+            done = true;
+            resize();
+            draw(1e9);
+        } else {
+            // въртене само докато се вижда; обръщане към България, когато е в средата на екрана
+            new IntersectionObserver(function (entries) {
+                visible = entries[0].isIntersecting;
+                if (visible) {
+                    run();
+                } else if (start === null) {
+                    running = false;
                 }
-            }, { threshold: 0.15 });
-            observer.observe(figure);
+            }).observe(figure);
+            var trigger = new IntersectionObserver(function (entries) {
+                if (entries[0].isIntersecting && start === null) {
+                    trigger.disconnect();
+                    from = { lon: view.lon, lat: view.lat, radius: view.radius };
+                    start = performance.now();
+                    run();
+                }
+            }, { threshold: 0.55 });
+            trigger.observe(figure);
         }
 
         window.addEventListener("resize", function () {
-            buildDots();
-            if (startTime === null) {
-                draw(0);
-            } else {
-                requestAnimationFrame(draw);
+            resize();
+            if (done) {
+                draw(1e9);
             }
         });
-    };
-    // същата карта, но с чисти цветове и без контури, за да се различават областите
-    fetch(source.src).then(function (response) {
-        return response.text();
-    }).then(function (svg) {
-        svg = svg.replace(/<style>[\s\S]*?<\/style>/, "<style>.l{fill:#f00}.o{fill:#0f0}.h{fill:#00f}path{stroke:none}</style>");
-        picture.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+
+        // с мишката глобусът може да се завърта, след като анимацията свърши
+        var drag = null;
+        canvas.addEventListener("pointerdown", function (event) {
+            if (done && event.pointerType === "mouse") {
+                drag = { x: event.clientX, y: event.clientY, lon: view.lon, lat: view.lat };
+                canvas.setPointerCapture(event.pointerId);
+                canvas.classList.add("dragging");
+            }
+        });
+        canvas.addEventListener("pointermove", function (event) {
+            if (drag) {
+                var degrees = 120 / view.radius;
+                view.lon = drag.lon - (event.clientX - drag.x) * degrees * 0.6;
+                view.lat = Math.max(-60, Math.min(70, drag.lat + (event.clientY - drag.y) * degrees * 0.6));
+                draw(1e9);
+            }
+        });
+        canvas.addEventListener("pointerup", function () {
+            drag = null;
+            canvas.classList.remove("dragging");
+        });
     });
 }
 

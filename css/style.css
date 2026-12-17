@@ -3185,20 +3185,30 @@ main,
 }
 
 .world-map img,
-.world-routes,
-.world-dots {
+.world-routes {
     display: block;
     width: 100%;
     height: auto;
 }
 
-.world-map.dotted img {
-    visibility: hidden;
+/* глобусът замества плоската карта, когато се зареди */
+.world-map.globe img,
+.world-map.globe .world-routes {
+    display: none;
 }
 
-.world-dots {
-    position: absolute;
-    inset: 0;
+.world-globe {
+    display: block;
+    width: 100%;
+    cursor: grab;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 92%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 92%, transparent);
+    mask-composite: intersect;
+}
+
+.world-globe.dragging {
+    cursor: grabbing;
 }
 
 .world-map img {
