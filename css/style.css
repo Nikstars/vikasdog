@@ -677,7 +677,6 @@ ol {
     margin: 0 auto;
     padding: 0;
     list-style: none;
-    counter-reset: country;
 }
 
 .country-list li {
@@ -690,15 +689,6 @@ ol {
     font-size: 1.3em;
     line-height: 1.2;
     color: var(--cream);
-    counter-increment: country;
-}
-
-.country-list li::before {
-    content: counter(country, decimal-leading-zero);
-    font-family: var(--font-body);
-    font-size: 0.55em;
-    letter-spacing: 0.1em;
-    color: var(--gold);
 }
 
 .country-list li.home {
@@ -3384,11 +3374,6 @@ main,
     color: var(--gold-light);
 }
 
-.greeting-note {
-    color: var(--gold-light);
-    font-weight: 600;
-}
-
 .greeting-text .btn {
     margin-top: 0.6em;
 }
@@ -3435,38 +3420,5 @@ main,
 
     .greeting-text h2 {
         font-size: 2.3em;
-    }
-}
-
-/* зимна снимка на Викинг в снега (огледално обърната, за да гледа надясно) */
-.season-winter .hero {
-    background-image: url("../images/hero/viking-snow-large.jpg");
-    background-position: 60% 40%;
-}
-
-.season-winter .hero::before {
-    background: linear-gradient(180deg, rgba(11, 14, 12, 0.72) 0%, rgba(11, 14, 12, 0.08) 26%, rgba(11, 14, 12, 0.1) 42%, rgba(11, 14, 12, 0.96) 100%), linear-gradient(90deg, rgba(11, 14, 12, 0.6) 0%, rgba(11, 14, 12, 0) 58%);
-}
-
-@media screen and (max-width: 1024px) {
-    .season-winter .hero {
-        background-image: url("../images/hero/viking-snow-medium.jpg");
-    }
-}
-
-@media screen and (max-aspect-ratio: 4/3) {
-    .season-winter .hero {
-        background-image: url("../images/hero/viking-snow-portrait.jpg");
-        background-position: 50% 40%;
-    }
-
-    .season-winter .hero::before {
-        background: linear-gradient(180deg, rgba(11, 14, 12, 0.66) 0%, rgba(11, 14, 12, 0.05) 22%, rgba(11, 14, 12, 0.1) 38%, rgba(11, 14, 12, 0.97) 86%);
-    }
-}
-
-@media screen and (max-width: 480px) {
-    .country-list {
-        grid-template-columns: 1fr;
     }
 }

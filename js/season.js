@@ -17,12 +17,12 @@ var WINTER_END = "01-07";
         root.classList.add("season-winter");
     }
 
-    // Начална страница: зарежда предварително голямата снимка за сезона
+    // Начална страница: зарежда предварително голямата снимка
     var heroPath = root.getAttribute("data-hero");
     if (!heroPath) {
         return;
     }
-    var name = heroPath + (winter ? "viking-snow" : "viking");
+    var name = heroPath + "viking";
     [
         ["-large.jpg", "(min-width: 1025px) and (min-aspect-ratio: 4001/3000)"],
         ["-medium.jpg", "(max-width: 1024px) and (min-aspect-ratio: 4001/3000)"],
