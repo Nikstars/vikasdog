@@ -94,10 +94,166 @@ document.addEventListener("DOMContentLoaded", function () {
         initLightbox(list.querySelectorAll("a"), isEnglish);
     });
 
+    var worldMap = document.querySelector(".world-map");
+    if (worldMap) {
+        initDotMap(worldMap, reduceMotion);
+    }
+
     if (!reduceMotion) {
         initPageTransitions();
     }
 });
+
+// Карта от точки: сушата е от бледи точки, държавите с наши кучета светят в златисто.
+// Когато картата се покаже, точките се появяват на вълна от Тополово навън.
+function initDotMap(figure, reduceMotion) {
+    var source = figure.querySelector("img");
+    var canvas = document.createElement("canvas");
+    var context = canvas.getContext("2d");
+    var home = { x: 370, y: 249 };
+    var mapWidth = 1000;
+    var mapHeight = 718;
+    var dots = [];
+    var step = 0;
+    var startTime = null;
+    var maxDistance = 1;
+    var WAVE = 1900;
+    var FADE = 500;
+    var instant = reduceMotion || !("IntersectionObserver" in window);
+
+    if (!context || !source) {
+        return;
+    }
+    canvas.className = "world-dots";
+    canvas.setAttribute("aria-hidden", "true");
+
+    // разстояние до Тополово определя кога се появява всеки надпис
+    figure.querySelectorAll(".map-label").forEach(function (label) {
+        var x = parseFloat(label.getAttribute("x"));
+        var y = parseFloat(label.getAttribute("y"));
+        var distance = Math.sqrt((x - home.x) * (x - home.x) + (y - home.y) * (y - home.y));
+        label.style.setProperty("--d", (distance / 620 * WAVE / 1000).toFixed(2) + "s");
+    });
+
+    var picture = new Image();
+    picture.onload = function () {
+        var sample = document.createElement("canvas");
+        sample.width = mapWidth;
+        sample.height = mapHeight;
+        var sampleContext = sample.getContext("2d");
+        sampleContext.drawImage(picture, 0, 0, mapWidth, mapHeight);
+        var pixels = sampleContext.getImageData(0, 0, mapWidth, mapHeight).data;
+
+        function kindAt(x, y) {
+            var i = (Math.round(y) * mapWidth + Math.round(x)) * 4;
+            if (pixels[i + 3] < 128) {
+                return 0;
+            }
+            // картата е прекоцветена: синьо = България, зелено = държава с наши кучета, червено = суша
+            if (pixels[i + 2] > 128) {
+                return 3;
+            }
+            return pixels[i + 1] > 128 ? 2 : 1;
+        }
+
+        function buildDots() {
+            var newStep = figure.offsetWidth < 600 ? 9 : 6.5;
+            if (newStep === step) {
+                return;
+            }
+            step = newStep;
+            dots = [];
+            maxDistance = 1;
+            var row = 0;
+            for (var y = step / 2; y < mapHeight; y += step * 0.87, row++) {
+                for (var x = (row % 2 ? step / 2 : 0) + step / 2; x < mapWidth; x += step) {
+                    var kind = kindAt(x, y);
+                    if (kind) {
+                        var distance = Math.sqrt((x - home.x) * (x - home.x) + (y - home.y) * (y - home.y));
+                        maxDistance = Math.max(maxDistance, distance);
+                        dots.push({ x: x, y: y, kind: kind, distance: distance });
+                    }
+                }
+            }
+        }
+
+        function draw(time) {
+            var width = figure.offsetWidth;
+            var height = width * mapHeight / mapWidth;
+            var ratio = Math.min(window.devicePixelRatio || 1, 2);
+            var scale = width / mapWidth;
+            var elapsed = instant ? Infinity : (startTime === null ? -1 : time - startTime);
+            var radius = Math.max(step * 0.24 * scale, 1);
+
+            if (canvas.width !== Math.round(width * ratio)) {
+                canvas.width = Math.round(width * ratio);
+                canvas.height = Math.round(height * ratio);
+            }
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            context.clearRect(0, 0, width, height);
+
+            dots.forEach(function (dot) {
+                var appear = Math.min(Math.max((elapsed - dot.distance / maxDistance * WAVE) / FADE, 0), 1);
+                if (appear === 0) {
+                    return;
+                }
+                var x = dot.x * scale;
+                var y = dot.y * scale;
+                // по краищата картата избледнява
+                var edge = Math.min(dot.x / 80, (mapWidth - dot.x) / 80, dot.y / 60, (mapHeight - dot.y) / 90, 1);
+                if (dot.kind === 1) {
+                    context.fillStyle = "rgba(239, 233, 220, " + (0.2 * appear * edge) + ")";
+                    context.fillRect(x - radius * 0.8, y - radius * 0.8, radius * 1.6, radius * 1.6);
+                } else {
+                    context.fillStyle = dot.kind === 3 ?
+                        "rgba(226, 200, 145, " + appear + ")" :
+                        "rgba(201, 163, 95, " + (0.9 * appear * edge) + ")";
+                    context.beginPath();
+                    context.arc(x, y, radius * (0.6 + 0.5 * appear), 0, Math.PI * 2);
+                    context.fill();
+                }
+            });
+
+            if (startTime !== null && elapsed < WAVE + FADE) {
+                requestAnimationFrame(draw);
+            }
+        }
+
+        buildDots();
+        figure.insertBefore(canvas, figure.firstChild);
+        figure.classList.add("dotted");
+
+        draw(0);
+        if (!instant) {
+            var observer = new IntersectionObserver(function (entries) {
+                if (entries[0].isIntersecting) {
+                    observer.disconnect();
+                    requestAnimationFrame(function (time) {
+                        startTime = time;
+                        draw(time);
+                    });
+                }
+            }, { threshold: 0.15 });
+            observer.observe(figure);
+        }
+
+        window.addEventListener("resize", function () {
+            buildDots();
+            if (startTime === null) {
+                draw(0);
+            } else {
+                requestAnimationFrame(draw);
+            }
+        });
+    };
+    // същата карта, но с чисти цветове и без контури, за да се различават областите
+    fetch(source.src).then(function (response) {
+        return response.text();
+    }).then(function (svg) {
+        svg = svg.replace(/<style>[\s\S]*?<\/style>/, "<style>.l{fill:#f00}.o{fill:#0f0}.h{fill:#00f}path{stroke:none}</style>");
+        picture.src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+    });
+}
 
 // Зимен (коледен) вид: класът season-winter се слага от js/season.js
 function initSeason(reduceMotion) {
