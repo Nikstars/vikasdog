@@ -3365,24 +3365,15 @@ main,
 
 .season-winter .season-greeting {
     display: block;
-    background: linear-gradient(180deg, var(--green-950) 0%, rgba(11, 14, 12, 0) 22%, rgba(11, 14, 12, 0) 78%, var(--green-950) 100%), radial-gradient(ellipse at 72% 50%, rgba(125, 30, 44, 0.3) 0%, rgba(125, 30, 44, 0) 55%), var(--green-900);
+    background: linear-gradient(180deg, var(--green-950) 0%, rgba(11, 14, 12, 0) 22%, rgba(11, 14, 12, 0) 78%, var(--green-950) 100%), radial-gradient(ellipse at 50% 50%, rgba(125, 30, 44, 0.3) 0%, rgba(125, 30, 44, 0) 55%), var(--green-900);
 }
 
-.greeting-grid {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: 70px;
-    align-items: center;
-}
-
-.greeting-photo {
-    margin: 0;
-}
-
-.greeting-photo img {
-    width: 100%;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow);
+.greeting {
+    max-width: 760px;
+    padding: 56px 0;
+    border-top: 1px solid rgba(201, 163, 95, 0.35);
+    border-bottom: 1px solid rgba(201, 163, 95, 0.35);
+    text-align: center;
 }
 
 .greeting-text h2 {
@@ -3438,9 +3429,8 @@ main,
 }
 
 @media (max-width: 900px) {
-    .greeting-grid {
-        grid-template-columns: 1fr;
-        gap: 36px;
+    .greeting {
+        padding: 40px 0;
     }
 
     .greeting-text h2 {

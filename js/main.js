@@ -266,6 +266,12 @@ function initSeason(reduceMotion) {
         element.textContent = element.getAttribute("data-winter-text");
     });
 
+    // снимки със зимен заместител (за да не се повтаря снимката от началото)
+    document.querySelectorAll("[data-winter-src]").forEach(function (image) {
+        image.src = image.getAttribute("data-winter-src");
+        image.alt = image.getAttribute("data-winter-alt") || image.alt;
+    });
+
     if (!reduceMotion) {
         document.querySelectorAll(".hero, .page-hero").forEach(startSnow);
     }
