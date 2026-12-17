@@ -8,6 +8,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var isEnglish = document.documentElement.lang === "en";
     var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+    initSeason(reduceMotion);
+
     // Мобилно меню
     navToggle.addEventListener("click", function () {
         var isOpen = mainNav.classList.toggle("open");
@@ -96,6 +98,121 @@ document.addEventListener("DOMContentLoaded", function () {
         initPageTransitions();
     }
 });
+
+// Зимен (коледен) вид на сайта. Включва се сам между тези дати всяка година.
+// За преглед по всяко време: добавете ?season=winter към адреса, а ?season=off го изключва.
+var WINTER_START = "12-01";
+var WINTER_END = "01-07";
+
+function isWinterSeason() {
+    var match = window.location.search.match(/[?&]season=(winter|off)/);
+    if (match) {
+        return match[1] === "winter";
+    }
+    var now = new Date();
+    var today = ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+    // периодът минава през Нова година, затова е „след началото ИЛИ преди края“
+    return today >= WINTER_START || today <= WINTER_END;
+}
+
+function initSeason(reduceMotion) {
+    if (!isWinterSeason()) {
+        return;
+    }
+    document.documentElement.classList.add("season-winter");
+
+    // текстове, които имат зимен вариант (data-winter-text)
+    document.querySelectorAll("[data-winter-text]").forEach(function (element) {
+        element.textContent = element.getAttribute("data-winter-text");
+    });
+
+    if (!reduceMotion) {
+        document.querySelectorAll(".hero, .page-hero").forEach(startSnow);
+    }
+}
+
+// Лек сняг над голямата снимка в началото на страницата
+function startSnow(area) {
+    var canvas = document.createElement("canvas");
+    var context = canvas.getContext("2d");
+    var flakes = [];
+    var width = 0;
+    var height = 0;
+    var running = false;
+
+    if (!context) {
+        return;
+    }
+    canvas.className = "snow";
+    canvas.setAttribute("aria-hidden", "true");
+    area.appendChild(canvas);
+
+    function resize() {
+        var ratio = Math.min(window.devicePixelRatio || 1, 2);
+        width = area.offsetWidth;
+        height = area.offsetHeight;
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        // по-малко снежинки на малък екран
+        var count = Math.round(Math.min(110, width * height / 11000));
+        flakes = [];
+        for (var i = 0; i < count; i++) {
+            flakes.push(newFlake(true));
+        }
+    }
+
+    function newFlake(anywhere) {
+        var size = Math.random();
+        return {
+            x: Math.random() * width,
+            y: anywhere ? Math.random() * height : -10,
+            r: 0.8 + size * 2.4,
+            speed: 0.25 + size * 0.9,
+            drift: Math.random() * Math.PI * 2,
+            alpha: 0.35 + size * 0.5
+        };
+    }
+
+    function frame() {
+        if (!running) {
+            return;
+        }
+        context.clearRect(0, 0, width, height);
+        flakes.forEach(function (flake, index) {
+            flake.drift += 0.01;
+            flake.y += flake.speed;
+            flake.x += Math.sin(flake.drift) * 0.35;
+            if (flake.y > height + 10) {
+                flakes[index] = newFlake(false);
+            }
+            context.beginPath();
+            context.fillStyle = "rgba(255, 255, 255, " + flake.alpha + ")";
+            context.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+            context.fill();
+        });
+        requestAnimationFrame(frame);
+    }
+
+    resize();
+    window.addEventListener("resize", resize);
+
+    // снегът спира, когато снимката не се вижда, за да не товари телефона
+    if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+            var visible = entries[0].isIntersecting;
+            if (visible && !running) {
+                running = true;
+                requestAnimationFrame(frame);
+            } else if (!visible) {
+                running = false;
+            }
+        }).observe(area);
+    } else {
+        running = true;
+        requestAnimationFrame(frame);
+    }
+}
 
 // Брояч: числото „нараства“ от 0 до стойността в data-count
 function countUp(element, instant) {

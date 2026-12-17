@@ -3377,3 +3377,102 @@ main,
     background-image: url("../images/photos/hero-kangal.jpg");
     background-position: center 60%;
 }
+
+/* ==========================================================
+   Зимен (коледен) вид: включва се от main.js (клас season-winter
+   на <html>) между WINTER_START и WINTER_END всяка година
+   ========================================================== */
+
+:root {
+    --berry: #7d1e2c;
+    --berry-light: #9a2a3a;
+}
+
+.season-greeting {
+    display: none;
+}
+
+.season-winter .season-greeting {
+    display: block;
+    background: linear-gradient(180deg, var(--green-950) 0%, rgba(10, 28, 21, 0) 22%, rgba(10, 28, 21, 0) 78%, var(--green-950) 100%), radial-gradient(ellipse at 72% 50%, rgba(125, 30, 44, 0.3) 0%, rgba(125, 30, 44, 0) 55%), var(--green-900);
+}
+
+.greeting-grid {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 70px;
+    align-items: center;
+}
+
+.greeting-photo {
+    margin: 0;
+}
+
+.greeting-photo img {
+    width: 100%;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.greeting-text h2 {
+    font-size: 3em;
+}
+
+.greeting-text h2 span {
+    color: var(--gold-light);
+}
+
+.greeting-note {
+    color: var(--gold-light);
+    font-weight: 600;
+}
+
+.greeting-text .btn {
+    margin-top: 0.6em;
+}
+
+/* сняг над голямата снимка */
+.snow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* основният бутон става тъмночервен със златен кант */
+.season-winter .btn-gold {
+    border-color: var(--gold);
+    background-color: var(--berry);
+    color: var(--cream);
+}
+
+.season-winter .btn-gold:hover,
+.season-winter .btn-gold:focus {
+    background-color: var(--berry-light);
+    color: var(--cream);
+    box-shadow: 0 10px 28px rgba(125, 30, 44, 0.45);
+}
+
+/* следата от лапи изглежда като стъпки в сняг */
+.season-winter .page-curtain {
+    background: radial-gradient(ellipse at center, rgba(28, 44, 40, 0.95) 0%, rgba(10, 22, 19, 0.98) 70%);
+}
+
+.season-winter .paw-step svg {
+    fill: #eef2f0;
+    filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.3));
+}
+
+@media (max-width: 900px) {
+    .greeting-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+    }
+
+    .greeting-text h2 {
+        font-size: 2.3em;
+    }
+}
