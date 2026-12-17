@@ -383,13 +383,21 @@ function countUp(element, instant) {
     requestAnimationFrame(step);
 }
 
-// Отпечатък от лапа: голяма възглавничка и четири пръста
-var PAW_SVG = '<svg viewBox="0 0 64 64">' +
-    '<path d="M32 60c-10 0-18-5-18-12 0-9 9-17 18-17s18 8 18 17c0 7-8 12-18 12z"/>' +
-    '<ellipse cx="11" cy="28" rx="6" ry="8" transform="rotate(-25 11 28)"/>' +
-    '<ellipse cx="23" cy="15" rx="6.5" ry="9" transform="rotate(-8 23 15)"/>' +
-    '<ellipse cx="41" cy="15" rx="6.5" ry="9" transform="rotate(8 41 15)"/>' +
-    '<ellipse cx="53" cy="28" rx="6" ry="8" transform="rotate(25 53 28)"/>' +
+// Отпечатък от лапа на голямо куче: широка възглавничка, четири пръста и нокти
+var PAW_SVG = '<svg viewBox="-2 -3 68 68">' +
+    '<path d="M32 63c-5 0-7-2.5-11-2.5-5.5 0-9.5-3.5-9.5-9.5 0-10.5 9.5-19.5 20.5-19.5s20.5 9 20.5 19.5c0 6-4 9.5-9.5 9.5-4 0-6 2.5-11 2.5z"/>' +
+    '<g transform="rotate(-27 11 28)"><ellipse cx="11" cy="29" rx="6.6" ry="8.6"/>' +
+    '<path d="M8.6 21.5 11 13.5 13.4 21.5z"/>' +
+    '</g>' +
+    '<g transform="rotate(-9 23 15)"><ellipse cx="23" cy="16" rx="7" ry="9.4"/>' +
+    '<path d="M20.6 8 23 -0.5 25.4 8z"/>' +
+    '</g>' +
+    '<g transform="rotate(9 41 15)"><ellipse cx="41" cy="16" rx="7" ry="9.4"/>' +
+    '<path d="M38.6 8 41 -0.5 43.4 8z"/>' +
+    '</g>' +
+    '<g transform="rotate(27 53 28)"><ellipse cx="53" cy="29" rx="6.6" ry="8.6"/>' +
+    '<path d="M50.6 21.5 53 13.5 55.4 21.5z"/>' +
+    '</g>' +
     '</svg>';
 
 // Следа от лапи през екрана по плавна дъга, сякаш куче минава отляво надясно
