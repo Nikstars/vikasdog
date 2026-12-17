@@ -99,27 +99,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 });
 
-// Зимен (коледен) вид на сайта. Включва се сам между тези дати всяка година.
-// За преглед по всяко време: добавете ?season=winter към адреса, а ?season=off го изключва.
-var WINTER_START = "12-01";
-var WINTER_END = "01-07";
-
-function isWinterSeason() {
-    var match = window.location.search.match(/[?&]season=(winter|off)/);
-    if (match) {
-        return match[1] === "winter";
-    }
-    var now = new Date();
-    var today = ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
-    // периодът минава през Нова година, затова е „след началото ИЛИ преди края“
-    return today >= WINTER_START || today <= WINTER_END;
-}
-
+// Зимен (коледен) вид: класът season-winter се слага от js/season.js
 function initSeason(reduceMotion) {
-    if (!isWinterSeason()) {
+    if (!document.documentElement.classList.contains("season-winter")) {
         return;
     }
-    document.documentElement.classList.add("season-winter");
 
     // текстове, които имат зимен вариант (data-winter-text)
     document.querySelectorAll("[data-winter-text]").forEach(function (element) {
