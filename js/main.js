@@ -78,7 +78,8 @@ document.addEventListener("DOMContentLoaded", function () {
                     observer.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.15 });
+        // показва се веднага щом горният край влезе в екрана (високите секции на телефона не стоят празни)
+        }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
 
         revealItems.forEach(function (item) {
             observer.observe(item);

@@ -2067,6 +2067,14 @@ ol {
     transition: opacity 0.9s ease, transform 0.9s ease;
 }
 
+/* на телефона секциите се появяват по-бързо и с по-малко движение */
+@media (max-width: 768px) {
+    .reveal {
+        transform: translateY(18px);
+        transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+}
+
 .reveal.visible {
     opacity: 1;
     transform: none;
@@ -3191,12 +3199,7 @@ main,
     height: auto;
 }
 
-.world-map img {
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent), linear-gradient(transparent, #000 8%, #000 85%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent), linear-gradient(transparent, #000 8%, #000 85%, transparent);
-    mask-composite: intersect;
-}
+/* картата е готова снимка с вградено избледняване по краищата (по-леко за телефона от SVG с маска) */
 
 .world-routes {
     position: absolute;
